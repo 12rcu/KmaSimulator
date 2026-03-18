@@ -31,7 +31,8 @@ class Participant(val participantId: String) {
     fun startParticipant(
         part: PartData,
         notifications: MutableSharedFlow<String>,
-        startExecuting: Deferred<Unit>
+        isHappyPath: Boolean,
+        startExecuting: Deferred<Unit>,
     ): Job {
         return scope.launch {
             participantLog.createTrace(part.traceName)
@@ -42,7 +43,7 @@ class Participant(val participantId: String) {
                 logger.info("Has lock, start executing.")
                 path.forEach { state ->
                     participantLog.addEventToTrace(part.traceName, state.id, Instant.now(), participantId, 0)
-                    state.data.executeState(part.traceName, part.correlation, notifications, participantLog)
+                    state.data.executeState(part.traceName, part.correlation, notifications, participantLog, isHappyPath)
                 }
                 logger.info("Finished executing. Releasing lock!")
             }

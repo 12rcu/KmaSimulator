@@ -84,8 +84,9 @@ suspend fun main() = coroutineScope {
         }
     }
 
-    for (i in 1..3) {
-        factory.startFactory(PartData(Random.nextDouble(1.0), Mutex(), "cycle_$i"))
+    factory.startFactory(PartData(Random.nextDouble(1.0), Mutex(), "cycle_1", true))
+    for (i in 2..10) {
+        factory.startFactory(PartData(Random.nextDouble(1.0), Mutex(), "cycle_$i", false))
     }
 
     factory.destroy()

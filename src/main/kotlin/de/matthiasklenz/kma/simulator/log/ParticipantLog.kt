@@ -4,6 +4,9 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 import javax.xml.parsers.DocumentBuilder
 import javax.xml.parsers.DocumentBuilderFactory
@@ -70,7 +73,10 @@ class ParticipantLog {
         }
         val dateElement = doc.createElement("date").apply {
             setAttribute("key", "time:timestamp")
-            setAttribute("value", date.toString())
+            setAttribute(
+                "value",
+                LocalDateTime.ofInstant(date, ZoneId.systemDefault()).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            )
         }
         val sourceElement = doc.createElement("string").apply {
             setAttribute("key", "source")
@@ -84,7 +90,7 @@ class ParticipantLog {
         eventElement.appendChild(dateElement)
         eventElement.appendChild(sourceElement)
         eventElement.appendChild(valueElement)
-        if(traces[trace] == null) {
+        if (traces[trace] == null) {
             createTrace(trace)
         }
         synchronized(this) {
@@ -95,7 +101,7 @@ class ParticipantLog {
 
     fun writeToFile(file: File) {
         file.parentFile.mkdirs()
-        if(file.exists()) {
+        if (file.exists()) {
             file.delete()
         }
         file.createNewFile()

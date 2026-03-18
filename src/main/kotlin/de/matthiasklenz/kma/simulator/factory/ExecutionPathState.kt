@@ -96,7 +96,8 @@ class ExecutionPathState(private val participant: String, private val state: Str
         trace: String,
         correlation: Number,
         notifications: MutableSharedFlow<String>,
-        log: ParticipantLog
+        log: ParticipantLog,
+        isHappyPath: Boolean,
     ) {
         val scale = Random.nextDouble(
             timeData.minScaleAddedTime.toDouble(),
@@ -110,30 +111,33 @@ class ExecutionPathState(private val participant: String, private val state: Str
         val roll = Random.nextDouble(1.0)
         var sum = 0.0
 
-        run loop@{
-            errorPaths.forEach { (probability, path) ->
-                sum += probability.errorProbability.toDouble()
-                if (roll < sum) {
-                    val rollBurst = Random.nextDouble(1.0)
-                    if (rollBurst < probability.burstProbability.toDouble()) {
-                        val times = Random.nextInt(probability.burstMin, probability.burstMax)
-                        for (i in 0 until times) {
+        if(!isHappyPath) {  // if not happy path deviate sometimes
+            run loop@{
+                errorPaths.forEach { (probability, path) ->
+                    sum += probability.errorProbability.toDouble()
+                    if (roll < sum) {
+                        val rollBurst = Random.nextDouble(1.0)
+                        if (rollBurst < probability.burstProbability.toDouble()) {
+                            val times = Random.nextInt(probability.burstMin, probability.burstMax)
+                            for (i in 0 until times) {
+                                path.execute(trace, log)
+                                // also execute this state again
+                                logger.info("Started execution, takes: $time ms!")
+                                log.addEventToTrace(trace, state, Instant.now(), "log", 0)
+                                delay(time)
+                            }
+                        } else {
                             path.execute(trace, log)
                             // also execute this state again
-                            logger.info("Started execution, takes: $time ms!")
                             log.addEventToTrace(trace, state, Instant.now(), "log", 0)
                             delay(time)
                         }
-                    } else {
-                        path.execute(trace, log)
-                        // also execute this state again
-                        log.addEventToTrace(trace, state, Instant.now(), "log", 0)
-                        delay(time)
+                        return@loop
                     }
-                    return@loop
                 }
             }
         }
+
         if (notifyPart.isNotEmpty()) {
             logger.info("Notifications to: $notifyPart")
         }

@@ -12,7 +12,8 @@ fun configureFactory(factory: ParticipantFactory.() -> Unit): ParticipantFactory
 data class PartData(
     val correlation: Number,
     val mutex: Mutex,
-    val traceName: String
+    val traceName: String,
+    val createHappyPath: Boolean
 )
 
 class ParticipantFactory {
@@ -50,7 +51,7 @@ class ParticipantFactory {
         val notifications = MutableSharedFlow<String>()
 
         participants.map { participant ->
-            participant.data.startParticipant(part, notifications, async {
+            participant.data.startParticipant(part, notifications, part.createHappyPath, async {
                 if (participant.initial) {
                     return@async
                 }
