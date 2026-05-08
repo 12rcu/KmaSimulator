@@ -1,6 +1,8 @@
 package de.matthiasklenz.kma.simulator.factory
 
+import com.sun.org.apache.xalan.internal.lib.ExsltDatetime.date
 import de.matthiasklenz.kma.simulator.factory.error.ErrorExecutionPath
+import de.matthiasklenz.kma.simulator.log.EvaluationRefLog
 import de.matthiasklenz.kma.simulator.log.ParticipantLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -9,6 +11,7 @@ import org.slf4j.LoggerFactory
 import java.time.Instant
 import kotlin.math.roundToLong
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 class ExecutionPathState(private val participant: String, private val state: String) {
     private data class Time(
@@ -97,6 +100,7 @@ class ExecutionPathState(private val participant: String, private val state: Str
         correlation: Number,
         notifications: MutableSharedFlow<String>,
         log: ParticipantLog,
+        evalRefLog: EvaluationRefLog,
         isHappyPath: Boolean,
     ) {
         val scale = Random.nextDouble(
@@ -105,7 +109,7 @@ class ExecutionPathState(private val participant: String, private val state: Str
         ) * (correlation.toDouble() + 0.5)
         val time = ((timeData.normalTime.toDouble() + timeData.addedTime.toDouble() * scale) * 1000).roundToLong()
         logger.info("Started execution, takes: $time ms!")
-        delay(time)
+        delay(time.milliseconds)
         onExecFinish.forEach { it(trace) }
 
         val roll = Random.nextDouble(1.0)
@@ -120,17 +124,29 @@ class ExecutionPathState(private val participant: String, private val state: Str
                         if (rollBurst < probability.burstProbability.toDouble()) {
                             val times = Random.nextInt(probability.burstMin, probability.burstMax)
                             for (i in 0 until times) {
-                                path.execute(trace, log)
+                                path.execute(trace, log, evalRefLog, true, i)
                                 // also execute this state again
                                 logger.info("Started execution, takes: $time ms!")
-                                log.addEventToTrace(trace, state, Instant.now(), "log", 0)
-                                delay(time)
+                                val date = Instant.now()
+                                log.addEventToTrace(trace, state, date, "log", 0)
+                                evalRefLog.addEventToTrace(trace, state, date, "0",
+                                    isError = true,
+                                    isCycle = true,
+                                    cycleIer = i
+                                )
+                                delay(time.milliseconds)
                             }
                         } else {
-                            path.execute(trace, log)
+                            path.execute(trace, log, evalRefLog, false, 0)
                             // also execute this state again
-                            log.addEventToTrace(trace, state, Instant.now(), "log", 0)
-                            delay(time)
+                            val date = Instant.now()
+                            log.addEventToTrace(trace, state, date, "log", 0)
+                            evalRefLog.addEventToTrace(trace, state, date, "0",
+                                isError = true,
+                                isCycle = false,
+                                cycleIer = 0
+                            )
+                            delay(time.milliseconds)
                         }
                         return@loop
                     }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import org.slf4j.LoggerFactory
 import kotlin.math.roundToLong
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 class ErrorExecutionPathState(participant: String, name: String) {
     private data class Time(
@@ -44,7 +45,7 @@ class ErrorExecutionPathState(participant: String, name: String) {
         )
         val time = ((time.normalTime.toDouble() + time.addedTime.toDouble() * scale) * 1000).roundToLong()
         logger.info("Executing error state, takes $time ms!")
-        delay(time)
+        delay(time.milliseconds)
 
         return returnToHappyPath
     }
